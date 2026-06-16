@@ -38,15 +38,13 @@ func (a *App) draw() {
 func (a *App) drawText(cols, rows int) {
 	a.ensureText()
 
-	hasText := false
-	for _, l := range a.lines {
-		if strings.TrimSpace(l) != "" {
-			hasText = true
-			break
-		}
-	}
-	if !hasText {
+	switch textQuality(a.lines) {
+	case textEmpty:
 		msg := fmt.Sprintf("(no extractable text on page %d — press g for the graphics view)", a.page+1)
+		a.drawStr((cols-render.StringWidth(msg))/2, rows/2, a.stHint, msg, cols)
+		return
+	case textGarbled:
+		msg := fmt.Sprintf("(page %d has no recoverable text — its font lacks a Unicode mapping; press g for the graphics view)", a.page+1)
 		a.drawStr((cols-render.StringWidth(msg))/2, rows/2, a.stHint, msg, cols)
 		return
 	}
@@ -68,6 +66,12 @@ func (a *App) drawTextLine(x0, y int, s string, maxX int, needle []rune) {
 	ranges := matchRanges(runes, needle)
 	x := x0
 	for ri, r := range runes {
+		// Replace control / non-graphic runes so a malformed extraction can
+		// never emit escape sequences into the terminal. U+FFFD is printable
+		// and is left as the visible replacement glyph.
+		if !unicode.IsPrint(r) {
+			r = ' '
+		}
 		w := render.RuneWidth(r)
 		if w == 0 {
 			continue // combining mark; skip to keep cell math simple
@@ -361,6 +365,60 @@ func equalAt(hay, needle []rune, at int) bool {
 		}
 	}
 	return true
+}
+
+type textKind int
+
+const (
+	textOK textKind = iota
+	textEmpty
+	textGarbled
+)
+
+// textQuality classifies extracted page text. Pages whose fonts lack a usable
+// Unicode mapping extract as a mix of U+FFFD replacement characters, control
+// codes, or private-use glyphs; when these make up a meaningful share of the
+// page the text view is useless and the caller should steer the user to the
+// graphics view instead. The threshold (a quarter of the non-space runes) is
+// well above the ~0% a cleanly-encoded page shows.
+func textQuality(lines []string) textKind {
+	var nonSpace, bad int
+	for _, l := range lines {
+		for _, r := range l {
+			if unicode.IsSpace(r) {
+				continue
+			}
+			nonSpace++
+			if isUnreadable(r) {
+				bad++
+			}
+		}
+	}
+	if nonSpace == 0 {
+		return textEmpty
+	}
+	if bad*4 >= nonSpace {
+		return textGarbled
+	}
+	return textOK
+}
+
+// isUnreadable reports whether a rune cannot convey meaningful text: the Unicode
+// replacement character, a control code, or a private-use-area codepoint (which
+// broken PDF font encodings commonly emit).
+func isUnreadable(r rune) bool {
+	switch {
+	case r == '�':
+		return true
+	case unicode.IsControl(r):
+		return true
+	case r >= 0xE000 && r <= 0xF8FF: // BMP private use area
+		return true
+	case r >= 0xF0000: // supplementary private use areas
+		return true
+	default:
+		return false
+	}
 }
 
 func inRanges(i int, ranges [][2]int) bool {

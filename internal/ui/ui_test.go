@@ -211,6 +211,25 @@ func TestQuitAndHelp(t *testing.T) {
 	}
 }
 
+func TestTextQuality(t *testing.T) {
+	cases := []struct {
+		name  string
+		lines []string
+		want  textKind
+	}{
+		{"normal", []string{"The Grand Grimoire", "Chapter I"}, textOK},
+		{"empty", []string{"", "   ", "\t"}, textEmpty},
+		{"all replacement", []string{"���", "� �"}, textGarbled},
+		{"mostly replacement", []string{"��a�", "����"}, textGarbled},
+		{"few replacement among text", []string{"hello wor�d", "this is fine"}, textOK},
+	}
+	for _, c := range cases {
+		if got := textQuality(c.lines); got != c.want {
+			t.Errorf("%s: textQuality = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
 func TestTinyTerminalDoesNotPanic(t *testing.T) {
 	a := newTestApp(t, 1, 1)
 	a.press(runeKey('g'))

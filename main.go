@@ -85,6 +85,11 @@ func run() error {
 		}
 	}()
 
+	// Silence MuPDF's direct C-stderr warnings (malformed-xref noise, etc.) so
+	// they cannot corrupt the screen. Registered last so it runs first on
+	// unwind — restoring stderr before the panic handler above prints anything.
+	defer quietCStderr()()
+
 	screen.SetStyle(tcell.StyleDefault)
 	screen.HideCursor()
 	screen.Clear()

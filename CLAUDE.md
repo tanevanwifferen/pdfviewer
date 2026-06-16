@@ -41,3 +41,13 @@ used by the document and UI tests.
 - **Graphics sizing**: the page is rendered at a DPI computed from the fit
   scale × zoom, then mapped pixel→cell with no draw-time resampling. Don't add a
   rescale in `ImageToBlocks` — it would double-apply zoom and blur edges.
+- **MuPDF C-stderr noise**: MuPDF writes warnings (e.g. "format error: object
+  out of range" on damaged-xref PDFs) directly to fd 2, which would corrupt the
+  tcell screen. `quietCStderr()` (silence_linux.go) redirects fd 2 to /dev/null
+  for the session; it's the deferred-first restore in `main.go` so stderr is
+  back before the panic handler prints. Don't silence fd 1 — tcell may use it.
+- **Garbled/unmapped text**: PDFs with subsetted fonts lacking a ToUnicode CMap
+  extract as U+FFFD / control / private-use runes. `textQuality()` flags a page
+  as `textGarbled` when ≥25% of non-space runes are unreadable and the text view
+  shows a "press g for graphics" hint instead. `drawTextLine` also replaces
+  non-printable runes with spaces so extracted text can't inject escape codes.
