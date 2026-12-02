@@ -461,9 +461,9 @@ func (a *App) handleKey(ev *tcell.EventKey) {
 		a.gotoPage(a.page-1, false)
 	case tcell.KeyRight:
 		a.gotoPage(a.page+1, false)
-	case tcell.KeyPgUp:
+	case tcell.KeyPgUp, tcell.KeyCtrlB:
 		a.backward()
-	case tcell.KeyPgDn:
+	case tcell.KeyPgDn, tcell.KeyCtrlF:
 		a.forward()
 	case tcell.KeyHome:
 		a.toTop()

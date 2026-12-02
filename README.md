@@ -61,8 +61,8 @@ Press `?` inside the viewer for this list.
 | `t` / `g` | switch to text / graphics view |
 | `↑` `↓` / `j` `k` | scroll a line (text) / pan (graphics) |
 | `h` `l` | pan left / right (graphics) |
-| `Space` / `f` | forward one screen (rolls onto the next page) |
-| `b` | backward one screen |
+| `Space` / `f` / `Ctrl+F` | forward one screen (rolls onto the next page) |
+| `b` / `Ctrl+B` | backward one screen |
 | `PgUp` / `PgDn` | backward / forward one screen |
 | `Home` / `End` | top / bottom of the current page |
 | `←` `→` / `,` `.` | previous / next page |
